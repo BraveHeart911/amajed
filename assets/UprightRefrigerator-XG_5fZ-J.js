@@ -1,0 +1,1 @@
+import{j as s,aN as x}from"./index-g1XE6pF_.js";function g({width:r=700,height:t=2100,depth:o=800,doors:e=1,glass:i,halfDoors:n,exploded:p=0,finish:a}){return s.jsx(x,{width:r,height:t,depth:o,doors:e,glass:i,halfDoors:n,doorOpen:p,finish:a})}export{g as UprightRefrigerator};

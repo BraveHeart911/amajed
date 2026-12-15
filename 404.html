@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <script>(function () {
+  // Resolve the folder this preview is served from, and keep every relative URL anchored to it.
+  // Hosted demo: the site is built for /amajed/, deep links are served by 404.html.
+  var dir = '/amajed/';
+  var rest = location.pathname.indexOf(dir) === 0 ? location.pathname.slice(dir.length) : '';
+  if (rest === '' || rest === 'index.html' || rest === '404.html') {
+    try { history.replaceState(null, '', dir + 'ar' + location.hash); } catch (e) {}
+  }
+
+  // Offline API: answers from a recorded snapshot; nothing leaves the browser.
+  var realFetch = window.fetch.bind(window);
+  var snap = {};
+  var ready = realFetch(dir + 'api-snapshot.json').then(function (r) { return r.json(); }).then(function (j) { snap = j; }).catch(function () {});
+  var sessions = {};
+  var nextId = 1001;
+
+  function fix(text) {
+    return text.split('"/images/').join('"' + dir + 'images/').split('"/models/').join('"' + dir + 'models/').split('"/media/').join('"' + dir + 'media/');
+  }
+  function reply(status, body) {
+    return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+      status: status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return ((Math.random() * 16) | 0).toString(16); });
+  }
+  function filterProducts(params) {
+    var hit = snap['/api/products'];
+    if (!hit) return null;
+    var list = JSON.parse(hit.body);
+    var cat = params.get('categoryId');
+    var q = (params.get('search') || '').toLowerCase();
+    var sale = params.get('saleType');
+    var avail = params.get('availability');
+    list = list.filter(function (p) {
+      if (cat && String(p.categoryId) !== cat) return false;
+      if (sale && p.saleType !== sale) return false;
+      if (avail && p.availability !== avail) return false;
+      if (q && (p.nameEn + ' ' + p.nameAr + ' ' + (p.descriptionEn || '') + ' ' + (p.descriptionAr || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    return JSON.stringify(list);
+  }
+  function sessionTemplate() {
+    for (var k in snap) if (k.indexOf('/api/design-sessions/') === 0) return JSON.parse(snap[k].body);
+    return { schemaVersion: 1, status: 'draft', version: 1, state: {}, quotationReference: null };
+  }
+
+  window.fetch = function (input, init) {
+    var url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    var at = url.pathname.indexOf('/api/');
+    if (at < 0) return realFetch(input, init);
+    var path = url.pathname.slice(at);
+    var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    var body = {};
+    try { body = init && init.body ? JSON.parse(init.body) : {}; } catch (e) {}
+    return ready.then(function () {
+      if (method === 'GET') {
+        if (path.indexOf('/api/design-sessions/') === 0) {
+          var s = sessions[path.split('/')[3]];
+          return s ? reply(200, s) : reply(404, { error: { code: 'NOT_FOUND', message: 'Not found' } });
+        }
+        if (path === '/api/products' && url.search) {
+          var filtered = filterProducts(url.searchParams);
+          if (filtered) return reply(200, fix(filtered));
+        }
+        var hit = snap[path + url.search] || snap[path];
+        if (hit) return reply(hit.status, fix(hit.body));
+        return reply(404, { error: { code: 'NOT_FOUND', message: 'Not available in preview' } });
+      }
+      var now = new Date().toISOString();
+      if (path === '/api/contact-requests') {
+        return reply(201, { id: nextId++, formType: body.formType, name: body.name, designSessionId: null, configurationId: null, designSnapshot: null, createdAt: now });
+      }
+      if (path === '/api/design-sessions' && method === 'POST') {
+        var t = sessionTemplate();
+        var created = Object.assign({}, t, { designId: uuid(), version: 1, state: body.state || t.state, updatedAt: now });
+        sessions[created.designId] = created;
+        return reply(201, created);
+      }
+      if (path.indexOf('/api/design-sessions/') === 0 && method === 'PATCH') {
+        var id = path.split('/')[3];
+        var cur = sessions[id] || Object.assign(sessionTemplate(), { designId: id });
+        var next = Object.assign({}, cur, { state: body.state || cur.state, version: (cur.version || 1) + 1, updatedAt: now });
+        sessions[id] = next;
+        return reply(200, next);
+      }
+      return reply(503, { error: { code: 'PREVIEW', message: 'This action is not available in the preview.' } });
+    });
+  };
+
+  // A permanent label so nobody mistakes the preview for the live site.
+  function addBanner() {
+    var bar = document.createElement('div');
+    bar.setAttribute('role', 'note');
+    bar.style.cssText = 'position:fixed;inset-inline:0;bottom:0;z-index:2147483000;background:#0b3b4d;color:#fff;font:500 13px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:8px 16px;text-align:center;box-shadow:0 -4px 16px rgba(0,0,0,.25)';
+    bar.innerHTML = '<span dir="rtl">نسخة معاينة للتصميم الجديد: البيانات تجريبية والنماذج لا تُرسل أي معلومات</span> &nbsp;|&nbsp; <span dir="ltr">Design preview: demo data, forms send nothing</span>';
+    document.body.appendChild(bar);
+    document.body.style.paddingBottom = '40px';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBanner); else addBanner();
+})();
+</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مصنع أماجد</title>
+    <meta name="description" content="حلول للمطابخ التجارية والتبريد والتصنيع حسب احتياجات المشاريع." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#06111D" />
+    <link rel="icon" type="image/svg+xml" href="/amajed/favicon.svg" />
+    <script>try{var t=localStorage.getItem('amajed-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}</script>
+    <script type="module" crossorigin src="/amajed/assets/index-g1XE6pF_.js"></script>
+    <link rel="stylesheet" crossorigin href="/amajed/assets/index-Ytab9iCR.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

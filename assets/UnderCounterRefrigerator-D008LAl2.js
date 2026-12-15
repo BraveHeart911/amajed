@@ -1,0 +1,1 @@
+import{j as i,aM as u}from"./index-g1XE6pF_.js";function p({width:r=1200,height:e=900,depth:o=700,doors:t=2,marbleTop:n=!1,exploded:s=0,finish:a}){return i.jsx(u,{width:r,height:e,depth:o,doors:t,marbleTop:n,doorOpen:s,finish:a})}export{p as UnderCounterRefrigerator};

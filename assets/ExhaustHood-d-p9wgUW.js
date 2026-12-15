@@ -1,0 +1,1 @@
+import{j as r,aI as n}from"./index-g1XE6pF_.js";function i({width:s=2e3,depth:t=1e3,height:o=600,finish:e}){return r.jsx("group",{position:[0,-o/2e3,0],children:r.jsx(n,{width:s,depth:t,height:o,finish:e})})}export{i as ExhaustHood};

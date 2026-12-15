@@ -1,0 +1,1 @@
+import{j as a,aK as e}from"./index-g1XE6pF_.js";function S({width:n=1500,height:r=900,depth:s=700,bowls:t=2,cabinet:i=!1,finish:o}){return a.jsx(e,{width:n,height:r,depth:s,bowls:t,cabinet:i,finish:o})}export{S as SSSink};
